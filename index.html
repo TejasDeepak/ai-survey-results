@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI and Humanity Listening Survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: a radial map (Results box in the middle, four theme bubbles around it). Clicking a bubble pops up its questions; a question opens full screen. Percentages only. */
+:root{
+  --bg:#f3f5f4; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#d7dfdf;
+  --accent:#1e6f7a; --a:#2a6fb3; --b:#c8702a; --n:#94a3a7;
+  --t1:#1e7a74; --t2:#5a5fc0; --t3:#a97d16; --t4:#a04f86;
+  --fd:'Bricolage Grotesque',system-ui,sans-serif; --fb:'Source Sans 3',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1618; --panel:#172124; --ink:#e7efef; --muted:#9db1b4; --line:#2a393c;
+  --accent:#5dbbc5; --a:#6aa8e6; --b:#e69a5c; --n:#6d7e82;
+  --t1:#4fc3b9; --t2:#8f93ec; --t3:#e0b44a; --t4:#d783bb; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1618; --panel:#172124; --ink:#e7efef; --muted:#9db1b4; --line:#2a393c;
+  --accent:#5dbbc5; --a:#6aa8e6; --b:#e69a5c; --n:#6d7e82;
+  --t1:#4fc3b9; --t2:#8f93ec; --t3:#e0b44a; --t4:#d783bb; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--fb);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--fd);font-weight:700;text-wrap:balance;margin:0}
+#app{display:flex;height:100%;position:relative;overflow:hidden}
+#main{flex:1;min-width:0;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto}
+#home[hidden],#theme[hidden],#quiz[hidden]{display:none}
+.on-accent{color:#fff}
+[data-theme="dark"] .on-accent{color:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .on-accent{color:#0f1618}}
+
+/* Home map */
+#home{display:flex;flex-direction:column;gap:4px;padding:18px 24px 18px}
+.hhead h1{font-size:clamp(19px,2.3vw,27px);line-height:1.15}
+.hhead p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+#stage{position:relative;flex:1;min-height:500px}
+#wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#wires line{stroke:var(--muted);stroke-opacity:.5;stroke-width:2}
+.center{position:absolute;z-index:3;border:0;border-radius:22px;background:var(--ink);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px;transition:transform .15s;animation:ring 3s ease-out infinite}
+.center:hover{transform:scale(1.05);animation:none;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.center b{font:700 clamp(17px,1.9vw,23px)/1.1 var(--fd);text-wrap:balance}
+.center span{font-size:12.5px;opacity:.85;line-height:1.2}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 38%,transparent)}70%,100%{box-shadow:0 0 0 16px transparent}}
+#floaters{position:absolute;inset:0;pointer-events:none}
+.fq{--c:var(--t1);position:absolute;z-index:1;pointer-events:auto;display:flex;align-items:center;gap:7px;max-width:210px;text-align:left;
+  background:color-mix(in srgb,var(--c) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:999px;padding:4px 11px 4px 5px;font-size:12.5px;line-height:1.2;
+  box-shadow:0 3px 10px rgba(0,0,0,.08);left:0;top:0;will-change:transform}
+.fq i{flex:none;width:17px;height:17px;border-radius:50%;background:var(--c);color:#fff;font:700 11px/17px var(--fd);font-style:normal;text-align:center}
+[data-theme="dark"] .fq i{color:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fq i{color:#0f1618}}
+.fq:hover,.fq:focus-visible{background:color-mix(in srgb,var(--c) 26%,var(--panel));box-shadow:0 6px 16px rgba(0,0,0,.16)}
+@media (max-width:559px){#floaters{display:none}}
+.bub{--c:var(--t1);position:absolute;z-index:2;border-radius:50%;border:0;background:color-mix(in srgb,var(--c) 34%,var(--panel));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px;text-align:center;transition:transform .15s,box-shadow .15s,background .15s}
+.bub:hover,.bub.sel{transform:scale(1.05);background:color-mix(in srgb,var(--c) 48%,var(--panel));box-shadow:0 8px 22px color-mix(in srgb,var(--c) 30%,transparent)}
+.bub.sel{outline:3px solid var(--c);outline-offset:3px}
+.bub strong{font:700 clamp(15px,1.6vw,19px)/1.15 var(--fd);text-wrap:balance}
+.bub small{font-size:12.5px;color:var(--muted)}
+#pop{--c:var(--t1);position:absolute;z-index:6;background:var(--panel);border:2px solid var(--c);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:4px}
+#pop[hidden]{display:none}
+.phead{display:flex;align-items:center;gap:8px}
+.phead h3{flex:1;font-size:15px;color:var(--c)}
+.pclose{background:none;border:1px solid var(--line);border-radius:8px;width:28px;height:28px;font-size:17px;line-height:1}
+#pop .plabel{margin:0;font-size:12px;color:var(--muted)}
+#pop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#pop.two ul{display:grid;grid-template-columns:1fr 1fr}
+#pop li button{width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:6px 10px;font-size:14.5px}
+#pop li button:hover{background:color-mix(in srgb,var(--c) 14%,var(--panel))}
+
+/* Question workspace */
+#theme{container-type:inline-size;display:flex;flex-direction:column;gap:10px;padding:14px 20px 12px;overflow:auto}
+.tbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.back{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.back:hover{border-color:var(--accent)}
+.tbar h2{font-size:22px;color:var(--c)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:14px}
+.tab[aria-selected="true"]{background:var(--c);border-color:var(--c);font-weight:600;color:#fff}
+[data-theme="dark"] .tab[aria-selected="true"]{color:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected="true"]{color:#0f1618}}
+#qwrap{flex:1 0 auto;display:flex;flex-direction:column;gap:12px}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.qhead h3{font-size:clamp(18px,2.1vw,23px);line-height:1.25;max-width:60ch}
+.chip{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card.fill{display:flex;flex-direction:column;justify-content:center}
+.card h4{margin:0 0 12px;font:600 12.5px var(--fb);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.foot{margin:0;font-size:12.5px;color:var(--muted)}
+
+/* scale questions: three overall numbers, then each group */
+.sum{flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 26px;margin-bottom:26px}
+.dir i{display:block;width:30px;height:4px;border-radius:3px;margin-bottom:10px}
+.dir b{display:block;font:500 clamp(24px,3vw,38px)/1 var(--fd);font-variant-numeric:tabular-nums}
+.dir span{display:block;font-size:13px;line-height:1.3;margin-top:8px;color:var(--muted)}
+.stk{display:flex;height:26px;border-radius:7px;overflow:hidden;gap:2px;background:var(--line)}
+.stk span{display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;min-width:0;overflow:hidden;color:#fff}
+[data-theme="dark"] .stk span{color:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk span{color:#0f1618}}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 12px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.pill.lean{border-color:var(--accent);color:var(--accent)}
+.vrow{margin-top:22px}
+.grows{display:flex;flex-direction:column;gap:26px}
+.grow{display:grid;grid-template-columns:minmax(86px,.7fr) minmax(100px,2.2fr);gap:6px 12px;align-items:center;font-size:15px}
+.grow .pill{grid-column:2;justify-self:start}
+.grow .stk{height:32px}
+
+/* ranked questions: overall bar in the middle, groups on the side */
+.tblcard{flex:1 0 auto;padding:8px 14px 10px;display:flex;flex-direction:column}
+.tblcard .tbl{flex:1}
+.tbl{display:grid;grid-template-rows:auto repeat(var(--rows),auto);align-content:stretch}
+.r{display:grid;grid-template-columns:minmax(150px,1.8fr) minmax(130px,1.3fr) repeat(3,minmax(62px,.5fr));align-items:stretch;border-bottom:1px solid var(--line)}
+.tbl.nog .r{grid-template-columns:minmax(120px,1.2fr) minmax(160px,2.4fr)}
+.r:last-child{border-bottom:0}
+.r>*{display:flex;align-items:center;padding:2px 6px;min-width:0}
+.r.h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.15}
+.r.h>*{padding-bottom:6px;align-items:flex-end}
+.lab{font-size:15px;line-height:1.15;padding-top:6px!important;padding-bottom:6px!important}
+.ov{gap:8px}
+.trk{flex:1;height:13px;background:var(--line);border-radius:6px;overflow:hidden;min-width:40px}
+.trk i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+.v{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;white-space:nowrap;min-width:52px;text-align:right}
+.gc{justify-content:center;font-variant-numeric:tabular-nums;font-size:15px;color:var(--muted);border-left:1px solid var(--line)}
+.r.h .gc{justify-content:center;text-align:center;color:var(--muted)}
+
+/* written answers */
+.sum.txt{grid-template-columns:1.2fr 1fr}
+.mtitle{font:700 clamp(26px,3.4vw,40px)/1.15 var(--fd);color:var(--c);margin:0 0 12px;text-wrap:balance}
+.mchip{align-self:flex-start;margin-bottom:16px}
+.mdesc{margin:0;font-size:clamp(16px,1.5vw,19px);line-height:1.55;max-width:46ch}
+.others{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.others li{padding:10px 0;border-bottom:1px solid var(--line)}
+.others li:last-child{border-bottom:0}
+.otop{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.otop b{font-size:15.5px}
+.opct{font-variant-numeric:tabular-nums;color:var(--c);font-weight:700}
+.others p{margin:3px 0 0;font-size:14px;color:var(--muted);line-height:1.35}
+.endrow{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.ask{background:var(--accent);border:0;border-radius:999px;padding:8px 18px;font-weight:700;white-space:nowrap}
+
+.bigcard{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:30px 20px}
+.bigcard b{font:500 clamp(64px,13vw,150px)/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--c)}
+.bigcard span{font-size:clamp(16px,2vw,20px)}
+.bigcard small{color:var(--muted);font-size:13.5px;max-width:46ch}
+
+@container (max-width:760px){
+  .sum,.sum.txt{grid-template-columns:1fr}
+  .r{grid-template-columns:minmax(96px,1.3fr) minmax(90px,1.2fr) repeat(3,minmax(40px,.45fr))}
+  .lab{font-size:13px}
+}
+@container (max-width:460px){
+  .r{grid-template-columns:minmax(84px,1.4fr) 52px repeat(3,46px)}
+  .tbl.nog .r{grid-template-columns:minmax(84px,1.4fr) minmax(90px,1fr)}
+  .tbl:not(.nog) .trk{display:none}
+  .tbl:not(.nog) .ov{justify-content:flex-end}
+  .gc{font-size:12.5px;padding:2px}
+  .r.h{font-size:10px;letter-spacing:0;text-transform:none}.r.h>*{padding-left:2px;padding-right:2px}
+}
+@media (min-width:761px){#app:not(.chat-open) #theme,#app:not(.chat-open) #home,#app:not(.chat-open) #quiz{padding-right:54px}}
+
+/* Where do you stand */
+#quiz{container-type:inline-size;display:flex;flex-direction:column;gap:12px;padding:14px 20px 14px}
+.qz{width:100%;max-width:940px;margin:0 auto;display:flex;flex-direction:column;gap:16px;flex:1 0 auto;justify-content:center}
+.qprog{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.qprog span{margin-right:8px;white-space:nowrap}
+.qprog i{flex:1;max-width:60px;height:6px;border-radius:3px;background:var(--line)}
+.qprog i.on{background:var(--accent)}
+.qintro{margin:0;color:var(--muted);font-size:14.5px}
+.qstate{font:700 clamp(22px,3.1vw,34px)/1.2 var(--fd);max-width:34ch;text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.opt{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px 6px;font-weight:600;font-size:15.5px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
+.opt small{font-weight:400;color:var(--muted);font-size:12px}
+.opt:hover{border-color:var(--accent)}
+.opt.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt.sel small{color:inherit}
+[data-theme="dark"] .opt.sel{color:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .opt.sel{color:#0f1618}}
+.qlink{align-self:flex-start;background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px 0}
+.rtitle{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rtitle h2{font-size:clamp(22px,2.8vw,30px)}
+.score{font-size:14px;font-weight:600;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 12px}
+.chartcard{padding:12px 16px 10px}
+.chartcard h4{margin-bottom:6px}
+.chartcard svg{display:block;width:100%;height:auto;max-height:54vh}
+.cap{display:flex;gap:6px 18px;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:var(--muted)}
+.cap span{display:inline-flex;align-items:center;gap:6px}
+.cap i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.cap i.ln{height:3px;background:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{padding:12px 16px}
+.tile b{display:block;font:500 clamp(26px,3.2vw,38px)/1 var(--fd);font-variant-numeric:tabular-nums}
+.tile span{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+.tile.me{border-color:var(--accent)}
+.ractions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ractions .back{font-size:14.5px}
+.rnote{margin:0;font-size:13px;color:var(--muted)}
+.gl{stroke:var(--line);stroke-width:1}
+.ax{stroke:var(--muted);stroke-width:1.5}
+.bar{fill:color-mix(in srgb,var(--muted) 38%,var(--panel))}
+.bar.me{fill:var(--accent)}
+.trend{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.band{fill:var(--accent);fill-opacity:.09}
+.bandt{font:600 13px var(--fb);fill:var(--accent);text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.svgt{font:13px var(--fb);fill:var(--muted)}
+.svgt.m{text-anchor:middle}.svgt.e{text-anchor:end}
+.pinl{stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
+.pinb{fill:var(--accent)}
+.pind{fill:var(--accent);stroke:var(--panel);stroke-width:3}
+.dot{fill:var(--muted);fill-opacity:.42}
+.pint{font:700 14px var(--fb);fill:#fff;text-anchor:middle}
+[data-theme="dark"] .pint{fill:#0f1618}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pint{fill:#0f1618}}
+@container (max-width:640px){.opts{grid-template-columns:1fr}.opt{flex-direction:row;justify-content:space-between;padding:12px 16px}.tiles{grid-template-columns:1fr}}
+
+/* Chat */
+#chatTab{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:20;background:var(--accent);border:0;border-radius:12px 0 0 12px;padding:14px 10px;writing-mode:vertical-rl;font-weight:700;letter-spacing:.02em;box-shadow:-2px 2px 10px rgba(0,0,0,.18)}
+#chat{flex:0 0 0;width:0;overflow:hidden;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;transition:flex-basis .2s,width .2s}
+#app.chat-open #chat{flex-basis:360px;width:360px}
+#app.chat-open #chatTab{display:none}
+.chead{display:flex;align-items:flex-start;gap:8px;padding:14px 14px 10px;border-bottom:1px solid var(--line);min-width:360px}
+.chead div{flex:1}
+.chead h2{font-size:17px}
+.chead p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.cx{background:none;border:1px solid var(--line);border-radius:8px;width:32px;height:32px;font-size:18px;line-height:1}
+#log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:360px}
+.msg{max-width:92%;padding:8px 12px;border-radius:12px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--accent)}
+.msg.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+#sugs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px;min-width:360px}
+#sugs button{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;text-align:left}
+#sugs button:hover{border-color:var(--accent)}
+#cf{display:flex;gap:8px;padding:10px 14px 6px;border-top:1px solid var(--line);min-width:360px}
+#ci{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+#cs{background:var(--accent);border:0;border-radius:10px;padding:0 14px;font-weight:700}
+#cs:disabled{opacity:.55}
+.cfoot{margin:0;padding:0 14px 12px;font-size:12px;color:var(--muted);min-width:360px}
+@media (max-width:760px){
+  #chatTab{top:auto;bottom:16px;right:16px;transform:none;writing-mode:horizontal-tb;border-radius:999px;padding:10px 16px}
+  #chat{position:absolute;right:0;top:0;bottom:0;z-index:30;max-width:100%}
+  #app.chat-open #chat{flex-basis:auto;width:min(100%,380px)}
+  .chead,#log,#sugs,#cf,.cfoot{min-width:0}
+  #home{padding:14px 12px}
+}
+</style>
+</head>
+<body>
+<div id="gate" role="dialog" aria-label="Access code">
+<form id="gform"><h1>AI &amp; Humanity Initiative</h1><p>Community Listening Survey results</p>
+<label for="gcode">Enter the access code</label>
+<input id="gcode" type="password" autocomplete="off" autofocus>
+<button type="submit">Open results</button><p id="gerr" role="alert" hidden>That code isn&rsquo;t right. Please try again.</p></form></div>
+<style>#gate{position:fixed;inset:0;z-index:99999;background:var(--bg,#f3f5f4);color:var(--ink,#16262b);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+#gate[hidden]{display:none}
+#gform{background:var(--panel,#fff);border:1px solid var(--line,#d7dfdd);border-radius:18px;padding:32px 28px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+#gform h1{font-size:22px;margin:0}#gform p{margin:0;color:var(--muted,#55666b);font-size:15px}
+#gform label{margin-top:10px;font-weight:600;font-size:15px}
+#gcode{font:inherit;font-size:18px;text-align:center;padding:12px;border:2px solid var(--line,#d7dfdd);border-radius:12px;background:var(--bg,#f3f5f4);color:inherit;letter-spacing:.08em}
+#gcode:focus{outline:none;border-color:var(--accent,#1f6f78)}
+#gform button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:999px;background:var(--accent,#1f6f78);color:#fff;cursor:pointer}
+#gerr{color:#b3261e!important;font-weight:600}</style>
+<script>(function(){
+function hs(t){var a=0xdeadbeef,b=0x41c6ce57;for(var i=0;i<t.length;i++){var k=t.charCodeAt(i);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+var OK="1pm5w18nuxl",g=document.getElementById('gate');
+function open(){g.hidden=true;try{sessionStorage.setItem('aihs-ok','1')}catch(e){}window.dispatchEvent(new Event('resize'))}
+try{if(sessionStorage.getItem('aihs-ok')==='1')g.hidden=true}catch(e){}
+document.getElementById('gform').addEventListener('submit',function(e){e.preventDefault();var v=document.getElementById('gcode').value.trim().toUpperCase();
+if(hs(v)===OK)open();else{document.getElementById('gerr').hidden=false;document.getElementById('gcode').select()}});
+})();</script>
+
+<div id="app">
+  <main id="main">
+    <section id="home" class="view" aria-label="Survey map">
+      <div class="hhead">
+        <h1>AI &amp; Humanity Initiative: Community Listening Survey</h1>
+        <p>Click a bubble or a floating question to see results, or tap the middle box to see where you stand.</p>
+      </div>
+      <div id="stage">
+        <svg id="wires" aria-hidden="true"></svg>
+        <div id="floaters" aria-label="Survey questions"></div>
+        <button class="center" id="center" type="button" aria-label="Where do you stand? Take the 5-question check"><b>Where do you stand?</b><span>Take the 5-question check</span></button>
+        <div id="bubs"></div>
+        <div id="pop" role="dialog" aria-label="Questions" hidden></div>
+      </div>
+    </section>
+    <section id="theme" class="view" aria-label="Question results" hidden>
+      <div class="tbar"><button class="back" id="back" type="button">Back to map</button><h2 id="tt"></h2></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Questions in this theme"></div>
+      <div id="qwrap"></div>
+      <div class="endrow"><p class="foot" id="foot"></p><button class="ask on-accent" id="askq" type="button">Questions about this question? Ask the assistant</button></div>
+    </section>
+    <section id="quiz" class="view" aria-label="Where do you stand" hidden>
+      <div class="tbar"><button class="back" id="qback" type="button">Back to map</button><h2 id="qtt" style="color:var(--accent)">Where do you stand?</h2></div>
+      <div class="qz" id="qzbody"></div>
+    </section>
+    <button id="chatTab" class="on-accent" type="button" aria-controls="chat" aria-expanded="false">Ask about the results</button>
+  </main>
+  <aside id="chat" aria-label="Ask about the results">
+    <div class="chead"><div><h2>Ask about the results</h2><p>Answers come only from the overall percentages. No names, no quotes.</p></div><button class="cx" id="cclose" type="button" aria-label="Close chat">&times;</button></div>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div id="sugs"></div>
+    <form id="cf" autocomplete="off"><input id="ci" type="text" maxlength="300" placeholder="Type a question" aria-label="Your question"><button id="cs" class="on-accent" type="submit">Send</button></form>
+    <p class="cfoot">Alumni are counted in overall results only.</p>
+  </aside>
+</div>
+<script id="data" type="application/json">{"q":{"connection":{"id":"connection","short":"Connection","kind":"single","text":"Which best describes your connection to Providence?","hint":"One answer per person","options":[{"label":"Student","pct":64.3,"g":{"students":100.0,"parents":0.0,"educators":0.0}},{"label":"Parent or guardian","pct":27.0,"g":{"students":0.0,"parents":100.0,"educators":0.0}},{"label":"Faculty","pct":6.2,"g":{"students":0.0,"parents":0.0,"educators":75.0}},{"label":"Staff","pct":2.1,"g":{"students":0.0,"parents":0.0,"educators":25.0}},{"label":"Alumni","pct":0.4,"g":{"students":0.0,"parents":0.0,"educators":0.0}}]},"familiarity":{"id":"familiarity","short":"AI familiarity","kind":"scale","text":"How familiar are you with current AI tools, such as ChatGPT, Claude, Gemini, or Copilot?","hint":"One answer per person","options":[{"label":"Very familiar, I use them regularly","pct":25.2,"g":{"students":18.3,"parents":37.4,"educators":37.5}},{"label":"Somewhat familiar","pct":38.8,"g":{"students":39.7,"parents":38.2,"educators":35.0}},{"label":"Aware of them but rarely use them","pct":32.2,"g":{"students":37.8,"parents":19.8,"educators":27.5}},{"label":"Limited familiarity","pct":3.1,"g":{"students":3.2,"parents":3.8,"educators":0.0}},{"label":"Not sure","pct":0.8,"g":{"students":1.0,"parents":0.8,"educators":0.0}}],"dirs":[{"label":"Very or somewhat familiar","side":"a","pct":63.9,"g":{"students":58.0,"parents":75.6,"educators":72.5}},{"label":"Not sure","side":"n","pct":0.8,"g":{"students":1.0,"parents":0.8,"educators":0.0}},{"label":"Rarely use them or limited familiarity","side":"b","pct":35.3,"g":{"students":41.0,"parents":23.7,"educators":27.5}}]},"prepared":{"id":"prepared","short":"Feeling prepared","kind":"scale","text":"How prepared do you feel to navigate a world increasingly shaped by AI?","hint":"One answer per person","options":[{"label":"Very prepared","pct":12.8,"g":{"students":14.1,"parents":9.2,"educators":12.5}},{"label":"Somewhat prepared","pct":32.6,"g":{"students":32.1,"parents":32.1,"educators":40.0}},{"label":"Neutral or unsure","pct":31.1,"g":{"students":33.7,"parents":25.2,"educators":30.0}},{"label":"Somewhat unprepared","pct":15.1,"g":{"students":10.9,"parents":25.2,"educators":15.0}},{"label":"Very unprepared","pct":8.5,"g":{"students":9.3,"parents":8.4,"educators":2.5}}],"dirs":[{"label":"Very or somewhat prepared","side":"a","pct":45.4,"g":{"students":46.2,"parents":41.2,"educators":52.5}},{"label":"Neutral or unsure","side":"n","pct":31.1,"g":{"students":33.7,"parents":25.2,"educators":30.0}},{"label":"Somewhat or very unprepared","side":"b","pct":23.5,"g":{"students":20.2,"parents":33.6,"educators":17.5}}]},"perspective":{"id":"perspective","short":"Perspective on AI","kind":"scale","text":"Which statement best reflects your current perspective on AI in education?","hint":"One answer per person","options":[{"label":"Generally enthusiastic","pct":8.0,"g":{"students":9.0,"parents":6.1,"educators":7.5}},{"label":"Cautiously optimistic","pct":29.5,"g":{"students":26.0,"parents":32.1,"educators":50.0}},{"label":"Undecided","pct":25.6,"g":{"students":28.2,"parents":22.1,"educators":17.5}},{"label":"Generally skeptical","pct":21.2,"g":{"students":17.0,"parents":31.3,"educators":17.5}},{"label":"AI should have little or no role in education","pct":15.7,"g":{"students":19.9,"parents":8.4,"educators":7.5}}],"dirs":[{"label":"Enthusiastic or cautiously optimistic","side":"a","pct":37.5,"g":{"students":34.9,"parents":38.2,"educators":57.5}},{"label":"Undecided","side":"n","pct":25.6,"g":{"students":28.2,"parents":22.1,"educators":17.5}},{"label":"Skeptical, or little or no role","side":"b","pct":36.9,"g":{"students":36.9,"parents":39.7,"educators":25.0}}]},"optimism":{"id":"optimism","short":"Optimism","kind":"scale","text":"Overall, how optimistic are you about the impact of AI on education?","hint":"One answer per person","options":[{"label":"Very optimistic","pct":7.4,"g":{"students":7.7,"parents":6.1,"educators":10.0}},{"label":"Somewhat optimistic","pct":17.3,"g":{"students":13.5,"parents":22.9,"educators":30.0}},{"label":"Neutral or unsure","pct":30.1,"g":{"students":37.8,"parents":17.6,"educators":12.5}},{"label":"Somewhat concerned","pct":23.7,"g":{"students":20.8,"parents":30.5,"educators":25.0}},{"label":"Very concerned","pct":21.4,"g":{"students":20.2,"parents":22.9,"educators":22.5}}],"dirs":[{"label":"Very or somewhat optimistic","side":"a","pct":24.7,"g":{"students":21.2,"parents":29.0,"educators":40.0}},{"label":"Neutral or unsure","side":"n","pct":30.1,"g":{"students":37.8,"parents":17.6,"educators":12.5}},{"label":"Somewhat or very concerned","side":"b","pct":45.2,"g":{"students":41.0,"parents":53.4,"educators":47.5}}]},"voice":{"id":"voice","short":"Having a voice","kind":"scale","text":"I feel that people with my connection to Providence should have a meaningful voice in the school\u2019s approach to AI.","hint":"One answer per person","options":[{"label":"Strongly agree","pct":37.9,"g":{"students":35.6,"parents":40.5,"educators":45.0}},{"label":"Agree","pct":35.5,"g":{"students":32.7,"parents":41.2,"educators":40.0}},{"label":"Neutral or unsure","pct":24.1,"g":{"students":28.5,"parents":17.6,"educators":12.5}},{"label":"Disagree","pct":1.4,"g":{"students":1.9,"parents":0.0,"educators":2.5}},{"label":"Strongly disagree","pct":1.0,"g":{"students":1.3,"parents":0.8,"educators":0.0}}],"dirs":[{"label":"Strongly agree or agree","side":"a","pct":73.4,"g":{"students":68.3,"parents":81.7,"educators":85.0}},{"label":"Neutral or unsure","side":"n","pct":24.1,"g":{"students":28.5,"parents":17.6,"educators":12.5}},{"label":"Disagree or strongly disagree","side":"b","pct":2.5,"g":{"students":3.2,"parents":0.8,"educators":2.5}}]},"opportunities":{"id":"opportunities","short":"Opportunities","kind":"multi","text":"What opportunities for AI in education are you most excited about?","hint":"Choose all that apply","options":[{"label":"Research and inquiry","pct":42.7,"g":{"students":43.3,"parents":43.5,"educators":37.5}},{"label":"Faster or more meaningful feedback","pct":36.7,"g":{"students":44.9,"parents":19.8,"educators":27.5}},{"label":"Personalized or differentiated learning","pct":35.9,"g":{"students":39.7,"parents":29.8,"educators":25.0}},{"label":"Accessibility and support for diverse learners","pct":34.8,"g":{"students":37.5,"parents":30.5,"educators":27.5}},{"label":"College and career preparation","pct":29.3,"g":{"students":34.0,"parents":26.0,"educators":5.0}},{"label":"Student creativity and innovation","pct":27.6,"g":{"students":26.6,"parents":31.3,"educators":25.0}},{"label":"Teacher productivity and more time for high-value teaching","pct":21.9,"g":{"students":15.7,"parents":28.2,"educators":50.0}},{"label":"Administrative efficiency","pct":20.0,"g":{"students":11.5,"parents":33.6,"educators":42.5}}]},"concerns":{"id":"concerns","short":"Concerns","kind":"multi","text":"What concerns you most about AI in education?","hint":"Choose all that apply","options":[{"label":"Erosion of critical thinking or foundational skills","pct":66.6,"g":{"students":52.9,"parents":90.8,"educators":92.5}},{"label":"Student dependence on AI","pct":58.8,"g":{"students":57.7,"parents":61.1,"educators":57.5}},{"label":"Academic integrity and cheating","pct":53.0,"g":{"students":52.9,"parents":48.1,"educators":67.5}},{"label":"Accuracy, bias, or reliability of AI-generated information","pct":45.8,"g":{"students":40.7,"parents":56.5,"educators":50.0}},{"label":"Loss of human connection","pct":42.9,"g":{"students":45.2,"parents":39.7,"educators":35.0}},{"label":"Environmental impact","pct":31.3,"g":{"students":39.7,"parents":15.3,"educators":17.5}},{"label":"Student privacy and data security","pct":30.7,"g":{"students":35.3,"parents":22.9,"educators":20.0}},{"label":"Excessive screen time or reduced wellbeing","pct":24.9,"g":{"students":22.8,"parents":33.6,"educators":12.5}},{"label":"Pace of technological change","pct":12.6,"g":{"students":15.7,"parents":7.6,"educators":2.5}},{"label":"Equity of access","pct":10.3,"g":{"students":12.8,"parents":6.1,"educators":2.5}}]},"priority":{"id":"priority","short":"Top priority","kind":"single","text":"Which concern should Providence prioritize most as it develops its approach to AI?","hint":"One answer per person","options":[{"label":"Critical thinking and foundational skills","pct":42.3,"g":{"students":31.1,"parents":64.1,"educators":57.5}},{"label":"Academic integrity","pct":12.2,"g":{"students":11.9,"parents":9.9,"educators":22.5}},{"label":"Human relationships and community","pct":10.5,"g":{"students":12.2,"parents":7.6,"educators":7.5}},{"label":"Developmentally appropriate use","pct":10.3,"g":{"students":11.9,"parents":7.6,"educators":7.5}},{"label":"Privacy and safety","pct":9.9,"g":{"students":13.8,"parents":3.8,"educators":0.0}},{"label":"Environmental impact","pct":8.7,"g":{"students":12.8,"parents":0.8,"educators":0.0}},{"label":"Equity and access","pct":1.0,"g":{"students":1.3,"parents":0.0,"educators":2.5}}]},"principles":{"id":"principles","short":"Guiding principles","kind":"multi","text":"Which principles feel most important as Providence explores AI?","hint":"Choose all that apply","options":[{"label":"Critical thinking and intellectual growth","pct":58.4,"g":{"students":45.8,"parents":83.2,"educators":72.5}},{"label":"Learning over efficiency","pct":37.9,"g":{"students":37.8,"parents":38.2,"educators":37.5}},{"label":"Human relationships and community","pct":29.5,"g":{"students":27.6,"parents":35.9,"educators":25.0}},{"label":"Human dignity and flourishing","pct":23.9,"g":{"students":29.2,"parents":13.0,"educators":17.5}},{"label":"Student privacy and safety","pct":20.2,"g":{"students":22.8,"parents":16.8,"educators":12.5}},{"label":"Developmentally appropriate use","pct":19.2,"g":{"students":22.4,"parents":9.2,"educators":27.5}},{"label":"Environmental stewardship","pct":17.3,"g":{"students":22.8,"parents":7.6,"educators":5.0}},{"label":"Transparency and attribution","pct":13.6,"g":{"students":14.7,"parents":12.2,"educators":10.0}},{"label":"Equity and access","pct":6.6,"g":{"students":9.0,"parents":3.1,"educators":0.0}}]},"capacities":{"id":"capacities","short":"Human capacities","kind":"multi","text":"Which human capacities will become more important in an AI-shaped world?","hint":"Choose all that apply","options":[{"label":"Critical thinking","pct":68.2,"g":{"students":62.8,"parents":77.9,"educators":77.5}},{"label":"Creativity","pct":55.1,"g":{"students":59.6,"parents":45.8,"educators":47.5}},{"label":"Ethical judgment","pct":36.3,"g":{"students":29.8,"parents":45.0,"educators":57.5}},{"label":"Empathy","pct":29.1,"g":{"students":29.5,"parents":30.5,"educators":22.5}},{"label":"Communication","pct":28.0,"g":{"students":30.8,"parents":24.4,"educators":20.0}},{"label":"Curiosity","pct":27.2,"g":{"students":31.7,"parents":18.3,"educators":20.0}},{"label":"Resilience and perseverance","pct":19.2,"g":{"students":19.9,"parents":16.0,"educators":25.0}},{"label":"Collaboration","pct":18.1,"g":{"students":21.8,"parents":14.5,"educators":2.5}},{"label":"Leadership","pct":18.1,"g":{"students":22.4,"parents":12.2,"educators":2.5}},{"label":"Faith and spirituality","pct":9.3,"g":{"students":9.3,"parents":8.4,"educators":12.5}}]},"hope":{"id":"hope","short":"One hope","kind":"text","text":"What is one hope you have regarding AI and education?","hint":"Written answer","answered":{"pct":81.6},"main":{"title":"Learning that stays real","pct":30,"desc":"The most common hope is that AI supports real learning without replacing it. People describe a tool that can explain things at a student\u2019s level, adapt to different learning needs and give quicker feedback, while students still build their own understanding and skills instead of just taking answers."},"others":[{"title":"Helpful, efficient support","pct":15,"desc":"A personal pace, feedback, faster problem solving and support for diverse learners."},{"title":"Thinking for yourself","pct":14,"desc":"That students keep thinking critically and don\u2019t lean on AI out of habit or laziness."},{"title":"Teachers and human connection","pct":14,"desc":"That teachers and relationships stay central to education."},{"title":"Careful, responsible use","pct":8,"desc":"That AI is used appropriately, safely and with clear rules."},{"title":"Keeping AI out of school","pct":6,"desc":"A smaller group hopes AI isn\u2019t used in school at all."}]},"caution":{"id":"caution","short":"A caution","kind":"text","text":"What is one question, concern, or caution you hope Providence will carefully consider?","hint":"Written answer","answered":{"pct":79.8},"main":{"title":"Protecting thinking and learning","pct":30,"desc":"The most common request is that Providence guard against students leaning on AI in ways that weaken critical thinking and foundational skills. Answers also ask how students will still absorb the material, and how effort, creativity and real learning stay at the center while the tools change quickly."},"others":[{"title":"Teachers and human connection","pct":14,"desc":"Keeping personal attention and relationships, and how teachers themselves use AI."},{"title":"Nothing to add","pct":10,"desc":"Short answers with no further question or concern."},{"title":"Privacy, accuracy and bias","pct":8,"desc":"Student data, security, and how reliable or fair AI tools are."},{"title":"Cheating and integrity","pct":7,"desc":"Academic honesty and how to handle AI-assisted work."},{"title":"Preparing for the future","pct":7,"desc":"How students are readied for a world with AI, including teaching how to use it."},{"title":"Environmental impact","pct":7,"desc":"The energy, water and data-center footprint of AI."}]},"reasons":{"id":"reasons","short":"Little or no role","kind":"text","text":"If you believe AI should have little or no role in education, what are the most important reasons for your position?","hint":"Written answer, open to everyone","answered":{"pct":69.1},"main":{"title":"Protecting thinking and effort","pct":21,"desc":"The most common reasoning is that AI can stand in for effort. Answers describe students taking shortcuts, depending on it, and losing critical thinking and the habit of working things out themselves. This question was open to everyone, so some answers argue for a larger role for AI instead."},"others":[{"title":"Teachers and human connection","pct":20,"desc":"That learning from people, and relationships at school, can\u2019t be replaced."},{"title":"Keeping AI out or limited","pct":12,"desc":"Reasons for little or no AI in the classroom."},{"title":"A larger role for AI","pct":11,"desc":"Answers that favor a real role for AI, usually as a tool with limits."},{"title":"Preparing for the future","pct":10,"desc":"AI is part of the world, so how students learn about it matters."},{"title":"Responsible, guided use","pct":9,"desc":"Rules, balance and appropriate use."},{"title":"Environment and ethics","pct":6,"desc":"Environmental impact and ethical concerns."}]}},"themes":[{"id":"who","title":"Who responded","blurb":"The people behind the answers","qs":["connection","familiarity","prepared"]},{"id":"views","title":"Views on AI","blurb":"Where the community stands","qs":["perspective","optimism","voice"]},{"id":"oc","title":"Opportunities and concerns","blurb":"What excites, what worries, what matters most","qs":["opportunities","concerns","priority","principles","capacities"]},{"id":"words","title":"In their own words","blurb":"Written responses, shown as participation only","qs":["hope","caution","reasons"]}],"spread":[0.0,0.21,0.0,0.62,1.86,3.09,4.74,4.95,10.1,7.63,9.69,7.22,10.52,8.25,8.87,6.6,5.36,4.12,2.27,2.06,1.86]}</script>
+<script>
+(function(){
+'use strict';
+var S=JSON.parse(document.getElementById('data').textContent);
+var G=[{k:'students',name:'Students',short:'Students'},{k:'parents',name:'Parents and guardians',short:'Parents'},{k:'educators',name:'Faculty and staff',short:'Faculty & staff'}];
+var SHORT={familiarity:['familiar','not sure','less familiar'],prepared:['prepared','neutral or unsure','unprepared'],perspective:['enthusiastic or optimistic','undecided','skeptical or little or no role'],optimism:['optimistic','neutral or unsure','concerned'],voice:['agree','neutral or unsure','disagree']};
+var THEMECOL=['var(--t1)','var(--t2)','var(--t3)','var(--t4)'];
+var LEAN_GAP=10,WIDE_GAP=10;
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function pc(v){return v==null?'–':v.toFixed(1)+'%'}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function sideCol(s){return s==='a'?'var(--a)':s==='b'?'var(--b)':'var(--n)'}
+function spread(o){var v=G.map(function(g){return o.g[g.k]||0});return Math.max.apply(0,v)-Math.min.apply(0,v)}
+function topN(rows,get,n){return rows.slice().sort(function(a,b){return (get(b)||0)-(get(a)||0)}).slice(0,n)}
+function lean(q,get){
+  var v=q.dirs.map(function(d,i){return {i:i,v:get(d)}}).sort(function(a,b){return b.v-a.v});
+  if(v[0].v-v[1].v>=LEAN_GAP)return {leaned:true,i:v[0].i,text:'Leaned: '+SHORT[q.id][v[0].i]};
+  return {leaned:false,text:'Divided'};
+}
+function leanSentence(q,get){var l=lean(q,get);return l.leaned?'leaned toward '+SHORT[q.id][l.i]:'was divided (the top two directions were within '+LEAN_GAP+' points)'}
+
+/* ---------- home map ---------- */
+var state={theme:null,q:{},pop:-1,rects:[],crect:null};
+var FQ={prepared:'How prepared do people feel?',perspective:'What is their view of AI in school?',optimism:'How optimistic are people?',opportunities:'What excites people about AI?',concerns:'What worries people most?',hope:'What do people hope for?',reasons:'Why little or no role for AI?'};
+var fly={items:[],W:0,H:0,last:0,run:false,still:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)};
+function rnd(i){var x=Math.sin(i*12.9898+4.1)*43758.5453;return x-Math.floor(x)}
+function buildFloaters(){
+  var fl=$('#floaters'),k=0;
+  S.themes.forEach(function(t,ti){t.qs.forEach(function(id){
+    if(!FQ[id])return;
+    var b=el('button','fq');b.type='button';b.dataset.q=id;b.style.setProperty('--c',THEMECOL[ti]);
+    b.appendChild(el('i',null,'?'));b.appendChild(el('span',null,FQ[id]));
+    b.setAttribute('aria-label','Open results: '+S.q[id].short);
+    var it={el:b,k:k,x:0,y:0,w:0,h:0,paused:false,dir:k%2?-1:1,speed:70+rnd(k+3)*50,phase:rnd(k+9)*6.28,lane:0};
+    b.addEventListener('mouseenter',function(){it.paused=true});b.addEventListener('mouseleave',function(){it.paused=false});
+    b.addEventListener('focus',function(){it.paused=true});b.addEventListener('blur',function(){it.paused=false});
+    b.addEventListener('click',function(e){e.stopPropagation();openTheme(t.id,id)});
+    fl.appendChild(b);fly.items.push(it);k++;
+  })});
+}
+function placeFloaters(W,H,narrow){
+  if(narrow||!fly.items.length)return;
+  var n=fly.items.length,first=!fly.W;fly.items.forEach(function(it){it.lane=(it.k*3)%n});fly.W=W;fly.H=H;
+  fly.items.forEach(function(it){
+    it.w=it.el.offsetWidth;it.h=it.el.offsetHeight;
+    it.ly=12+(H-it.h-24)*(it.lane+.5)/n;
+    if(first||it.x===0&&it.y===0)it.x=rnd(it.k+1)*(W+it.w)-it.w*.4;
+    if(fly.still)it.x=Math.max(10,Math.min(W-it.w-10,(it.k%2?.62:.04)*W+rnd(it.k)*.2*W));
+    paint(it,0);
+  });
+  if(!fly.run&&!fly.still){fly.run=true;fly.last=0;requestAnimationFrame(tick)}
+}
+function paint(it,t){it.y=it.ly+(fly.still?0:Math.sin(t*.7+it.phase)*8);it.el.style.transform='translate('+it.x.toFixed(1)+'px,'+it.y.toFixed(1)+'px)'}
+function tick(ts){
+  if(!fly.last)fly.last=ts;var dt=Math.min(.1,(ts-fly.last)/1000);fly.last=ts;
+  if(!$('#home').hidden&&!document.hidden){
+    fly.items.forEach(function(it){
+      if(!it.paused){
+        it.x+=it.dir*it.speed*dt;
+        if(it.dir>0&&it.x>fly.W+30)it.x=-it.w-30-rnd(ts+it.k)*260;
+        else if(it.dir<0&&it.x<-it.w-30)it.x=fly.W+30+rnd(ts+it.k)*260;
+      }
+      paint(it,ts/1000);
+    });
+  }
+  requestAnimationFrame(tick);
+}
+function buildHome(){
+  buildFloaters();
+  $('#center').addEventListener('click',function(e){e.stopPropagation();openQuiz()});
+  var b=$('#bubs');
+  S.themes.forEach(function(t,i){
+    var bt=el('button','bub');bt.type='button';bt.style.setProperty('--c',THEMECOL[i]);
+    bt.appendChild(el('strong',null,t.title));bt.appendChild(el('small',null,t.qs.length+' questions'));
+    bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-controls','pop');
+    bt.setAttribute('aria-label',t.title+', '+t.qs.length+' questions');
+    bt.addEventListener('click',function(e){e.stopPropagation();state.pop===i?closePop():openPop(i)});
+    b.appendChild(bt);
+  });
+  $('#stage').addEventListener('click',function(e){if(!$('#pop').contains(e.target))closePop()});
+}
+function layout(){
+  var st=$('#stage');if(!st||$('#home').hidden)return;
+  var W=st.clientWidth,narrow=W<560,d,cs,H,cx,cy,pos=[];
+  if(narrow){
+    d=Math.min(140,(W-40)/2);cs=Math.min(120,W*.34);
+    var y1=cs+22+d/2,y2=y1+d+18;H=y2+d/2+10;
+    st.style.height=H+'px';st.style.minHeight='0';cx=W/2;cy=cs/2+6;
+    pos=[[W/2-d/2-8,y1],[W/2+d/2+8,y1],[W/2-d/2-8,y2],[W/2+d/2+8,y2]];
+  }else{
+    st.style.height='';st.style.minHeight='500px';H=st.clientHeight;
+    cs=Math.max(104,Math.min(150,H*.24));d=Math.max(104,Math.min(176,H*.29,(H-cs-40)/2));
+    cx=W/2;cy=H/2;var off=Math.max(cs/2+d/2+36,Math.min(W*.31,360));
+    pos=[[cx,d/2+6],[cx+off,cy],[cx,H-d/2-6],[cx-off,cy]];
+  }
+  var c=$('#center');c.style.width=c.style.height=cs+'px';c.style.left=(cx-cs/2)+'px';c.style.top=(cy-cs/2)+'px';
+  state.crect={x:cx-cs/2,y:cy-cs/2,w:cs,h:cs};
+  var bs=document.querySelectorAll('.bub'),svg=$('#wires'),html='';state.rects=[];
+  bs.forEach(function(b,i){
+    var p=pos[i];b.style.width=b.style.height=d+'px';b.style.left=(p[0]-d/2)+'px';b.style.top=(p[1]-d/2)+'px';
+    state.rects.push({x:p[0]-d/2,y:p[1]-d/2,w:d,h:d});
+    html+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'"/>';
+  });
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=html;
+  placeFloaters(W,H,narrow);
+  if(state.pop>=0)placePop(state.pop);
+}
+function hit(a,b,pad){return a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+pad&&a.y+a.h+pad>b.y}
+function placePop(i){
+  var st=$('#stage'),pop=$('#pop'),W=st.clientWidth,H=st.clientHeight,b=state.rects[i],pick=null;
+  function attempt(){
+    var pw=pop.classList.contains('two')?Math.min(440,W-16):Math.min(272,W-16);pop.style.width=pw+'px';var ph=pop.offsetHeight;
+    var cands=[[b.x+b.w/2-pw/2,b.y+b.h+10],[b.x+b.w/2-pw/2,b.y-ph-10],[b.x+b.w+12,b.y+b.h/2-ph/2],[b.x-pw-12,b.y+b.h/2-ph/2],[b.x+b.w+12,b.y+b.h-ph],[b.x-pw-12,b.y+b.h-ph],[b.x+b.w+12,b.y],[b.x-pw-12,b.y]];
+    for(var k=0;k<cands.length;k++){
+      var x=Math.max(8,Math.min(W-pw-8,cands[k][0])),y=Math.max(8,Math.min(H-ph-8,cands[k][1])),r={x:x,y:y,w:pw,h:ph};
+      var bad=hit(r,state.crect,8)||hit(r,b,4);
+      state.rects.forEach(function(o,j){if(j!==i&&hit(r,o,0))bad=true});
+      if(!bad)return r;
+    }
+    return null;
+  }
+  pop.classList.remove('two');pick=attempt();
+  if(!pick&&W>=560){pop.classList.add('two');pick=attempt()}
+  if(!pick){pop.classList.remove('two');var pw2=Math.min(272,W-16);pop.style.width=pw2+'px';var ph2=pop.offsetHeight;pick={x:Math.max(8,(W-pw2)/2),y:Math.max(8,H-ph2-8)}}
+  pop.style.left=pick.x+'px';pop.style.top=pick.y+'px';
+}
+function openPop(i){
+  var t=S.themes[i],pop=$('#pop');state.pop=i;pop.replaceChildren();pop.style.setProperty('--c',THEMECOL[i]);
+  var h=el('div','phead');h.appendChild(el('h3',null,t.title));
+  var x=el('button','pclose','×');x.type='button';x.setAttribute('aria-label','Close');x.addEventListener('click',closePop);h.appendChild(x);pop.appendChild(h);
+  var ul=el('ul');
+  t.qs.forEach(function(id){var li=el('li'),b=el('button',null,S.q[id].short);b.type='button';b.addEventListener('click',function(){openTheme(t.id,id)});li.appendChild(b);ul.appendChild(li)});
+  pop.appendChild(ul);pop.hidden=false;placePop(i);
+  document.querySelectorAll('.bub').forEach(function(b,j){b.classList.toggle('sel',j===i);b.setAttribute('aria-expanded',String(j===i))});
+  var f=pop.querySelector('li button');if(f)f.focus();
+}
+function closePop(){
+  state.pop=-1;$('#pop').hidden=true;
+  document.querySelectorAll('.bub').forEach(function(b){b.classList.remove('sel');b.setAttribute('aria-expanded','false')});
+}
+
+/* ---------- question workspace ---------- */
+function showHome(push){
+  state.theme=null;$('#theme').hidden=true;$('#quiz').hidden=true;$('#home').hidden=false;closePop();chat.ctx=null;renderSugs(SUGS);
+  if(push&&location.hash)history.replaceState(null,'',location.pathname+location.search);
+  requestAnimationFrame(layout);
+}
+function openTheme(id,qid){
+  var ti=S.themes.findIndex(function(t){return t.id===id});if(ti<0)return showHome();
+  var t=S.themes[ti];state.theme=t;closePop();
+  if(qid&&t.qs.indexOf(qid)>=0)state.q[id]=qid;
+  if(!state.q[id])state.q[id]=t.qs[0];
+  var th=$('#theme');th.style.setProperty('--c',THEMECOL[ti]);
+  $('#home').hidden=true;$('#quiz').hidden=true;th.hidden=false;$('#tt').textContent=t.title;
+  var tabs=$('#tabs');tabs.replaceChildren();
+  t.qs.forEach(function(qi){
+    var b=el('button','tab',S.q[qi].short);b.type='button';b.setAttribute('role','tab');b.dataset.q=qi;
+    b.setAttribute('aria-selected',String(qi===state.q[id]));
+    b.addEventListener('click',function(){state.q[id]=qi;[].forEach.call(tabs.children,function(c){c.setAttribute('aria-selected',String(c.dataset.q===qi))});renderQ(S.q[qi])});
+    tabs.appendChild(b);
+  });
+  renderQ(S.q[state.q[id]]);th.scrollTop=0;
+  try{if(location.hash!=='#theme-'+id)history.replaceState(null,'',location.pathname+location.search+'#theme-'+id)}catch(e){}
+}
+function stack(q,vals){
+  var s=el('div','stk');s.setAttribute('role','img');var parts=[];
+  q.dirs.forEach(function(d,i){
+    var sp=el('span',null,vals[i]>=11?Math.round(vals[i])+'%':'');sp.style.width=vals[i]+'%';sp.style.background=sideCol(d.side);
+    s.appendChild(sp);parts.push(SHORT[q.id][i]+' '+pc(vals[i]));
+  });
+  s.setAttribute('aria-label',parts.join(', '));return s;
+}
+function scaleView(q){
+  var wrap=el('div','sum');
+  var c1=el('div','card fill');c1.appendChild(el('h4',null,'Overall'));
+  var ds=el('div','dirs');
+  q.dirs.forEach(function(d){var x=el('div','dir'),sw=el('i');sw.style.background=sideCol(d.side);x.appendChild(sw);x.appendChild(el('b',null,pc(d.pct)));x.appendChild(el('span',null,d.label));ds.appendChild(x)});
+  c1.appendChild(ds);c1.appendChild(stack(q,q.dirs.map(function(d){return d.pct})));
+  var lo=lean(q,function(d){return d.pct}),vr=el('div','vrow');vr.appendChild(el('span','pill'+(lo.leaned?' lean':''),lo.text));c1.appendChild(vr);
+  var c2=el('div','card fill');c2.appendChild(el('h4',null,'By group'));
+  var gr=el('div','grows');
+  G.forEach(function(g){
+    var r=el('div','grow');r.appendChild(el('div',null,g.short));
+    r.appendChild(stack(q,q.dirs.map(function(d){return d.g[g.k]})));
+    var l=lean(q,function(d){return d.g[g.k]});r.appendChild(el('span','pill'+(l.leaned?' lean':''),l.text));gr.appendChild(r);
+  });
+  c2.appendChild(gr);
+  wrap.appendChild(c1);wrap.appendChild(c2);return wrap;
+}
+function table(q){
+  var grouped=q.id!=='connection';
+  var rows=q.options.slice();if(q.id!=='connection')rows.sort(function(a,b){return b.pct-a.pct});
+  var t=el('div','tbl'+(grouped?'':' nog'));t.style.setProperty('--rows',rows.length);t.setAttribute('role','table');
+  var h=el('div','r h');h.setAttribute('role','row');
+  h.appendChild(el('div',null,''));h.appendChild(el('div',null,'Overall'));
+  if(grouped)G.forEach(function(g){h.appendChild(el('div','gc',g.short))});
+  t.appendChild(h);
+  rows.forEach(function(o){
+    var r=el('div','r');r.setAttribute('role','row');r.appendChild(el('div','lab',o.label));
+    var ov=el('div','ov'),trk=el('div','trk'),f=el('i');f.style.width=(o.pct||0)+'%';trk.appendChild(f);ov.appendChild(trk);ov.appendChild(el('span','v',pc(o.pct)));r.appendChild(ov);
+    if(grouped)G.forEach(function(g){r.appendChild(el('div','gc',pc(o.g[g.k])))});
+    t.appendChild(r);
+  });
+  return t;
+}
+function textView(q){
+  var wrap=el('div','sum txt');
+  var c1=el('div','card fill');c1.appendChild(el('h4',null,'Most common theme'));
+  c1.appendChild(el('h3','mtitle',q.main.title));
+  c1.appendChild(el('span','chip mchip','About '+q.main.pct+'% of written answers touch on this'));
+  c1.appendChild(el('p','mdesc',q.main.desc));
+  var c2=el('div','card fill');c2.appendChild(el('h4',null,'Other topics that came up'));
+  var ul=el('ul','others');
+  q.others.forEach(function(o){
+    var li=el('li'),t=el('div','otop');t.appendChild(el('b',null,o.title));t.appendChild(el('span','opct',o.pct+'%'));
+    li.appendChild(t);li.appendChild(el('p',null,o.desc));ul.appendChild(li);
+  });
+  c2.appendChild(ul);
+  wrap.appendChild(c1);wrap.appendChild(c2);return wrap;
+}
+function renderQ(q){
+  state.cur=q.id;var w=$('#qwrap');w.replaceChildren();
+  var h=el('div','qhead');h.appendChild(el('h3',null,q.text));h.appendChild(el('span','chip',q.hint));w.appendChild(h);
+  if(q.kind==='text')w.appendChild(textView(q));
+  else if(q.kind==='scale')w.appendChild(scaleView(q));
+  else{var c=el('div','card tblcard');c.appendChild(table(q));w.appendChild(c)}
+  var f='';
+  if(q.kind==='text')f='Summarized in general terms from the written answers; no individual answers are shown. Percentages are the share of written answers that touch on a theme, estimated from keywords, so themes overlap.';
+  else if(q.id==='connection')f='Alumni are included in the overall results only and are not shown as a group.';
+  else{
+    f='Alumni are included in the overall results only. Faculty and staff is a small group, so its percentages can swing.';
+    if(q.kind==='scale')f+=' Leaned means the top direction is at least '+LEAN_GAP+' points ahead of the next; otherwise the group is divided.';
+    if(q.kind==='multi')f+=' People could choose several answers, so percentages add up to more than 100.';
+  }
+  $('#foot').textContent=f;
+}
+
+/* ---------- chat: facts for the assistant ---------- */
+function buildFacts(){
+  var L=[];
+  L.push('SURVEY: AI & Humanity Initiative Community Listening Survey. All numbers below are percentages.');
+  L.push('Groups compared: Students, Parents and guardians, Faculty and staff (a small group, so its percentages swing a lot). Alumni are in the overall results only and are not reported as a group.');
+  L.push('Each percent is the share of that group (or of everyone, for Overall) who chose the answer. Multi-select questions allow several answers, so percents add up to more than 100.');
+  L.push('Lean rule: for scale questions answers are grouped into three directions. A group "leaned" toward a direction when it was at least '+LEAN_GAP+' points ahead of the next direction. Otherwise it was "divided". "Gap" is the highest group percent minus the lowest.');
+  S.themes.forEach(function(t){L.push('');L.push('THEME: '+t.title);t.qs.forEach(function(id){
+    var q=S.q[id];L.push('QUESTION ['+id+'] '+q.text+' ('+q.hint+')');
+    if(q.kind==='text'){L.push('  Most common theme in the written answers: '+q.main.title+' (about '+q.main.pct+'% of written answers). '+q.main.desc+' Other themes: '+q.others.map(function(o){return o.title+' (about '+o.pct+'%): '+o.desc}).join(' ')+' Percentages are keyword-based shares of written answers, so themes overlap. Share of all respondents who wrote an answer: '+pc(q.answered.pct)+'. The written text itself is not available.');return}
+    if(q.kind==='scale'){
+      var sl=SHORT[id];
+      L.push('  Directions: '+q.dirs.map(function(d,i){return sl[i]+' = '+d.label}).join('; '));
+      L.push('  Overall: '+q.dirs.map(function(d,i){return sl[i]+' '+pc(d.pct)}).join(', ')+' -> '+lean(q,function(d){return d.pct}).text);
+      G.forEach(function(g){L.push('  '+g.short+': '+q.dirs.map(function(d,i){return sl[i]+' '+pc(d.g[g.k])}).join(', ')+' -> '+lean(q,function(d){return d.g[g.k]}).text)});
+      L.push('  Finer answers (overall / Students / Parents / Faculty and staff):');
+    }
+    q.options.forEach(function(o){
+      L.push('  - '+o.label+': overall '+pc(o.pct)+(id==='connection'?'':'; Students '+pc(o.g.students)+'; Parents '+pc(o.g.parents)+'; Faculty and staff '+pc(o.g.educators)+'; gap '+Math.round(spread(o))+' pts'));
+    });
+  })});
+  var sp=spreadStats();
+  L.push('');L.push('WHERE DO YOU STAND CHECK: the middle box on the map is a five-statement check (familiar with AI tools, feel prepared for a world shaped by AI, AI should have a meaningful role in education, optimistic about its impact on education, people with my connection should have a meaningful voice). Everyone who responded is shown as a dot on a line from mostly disagreed to mostly agreed with the statements. It is not scored and has no right or wrong place. Among respondents: '+pc(sp.lo)+' landed toward the mostly-disagreed end, '+pc(sp.mid)+' in the middle, and '+pc(sp.hi)+' toward the mostly-agreed end. The viewer\'s own answers are not available to you.');
+  return L.join('\n');
+}
+var INSTR='You are the results assistant for a school community survey. You can only talk about the summary percentages in DATA below.\n'+
+'Rules:\n1. Answer only from DATA. Never invent or estimate numbers. You may quote the percentages in DATA and state simple differences between them.\n'+
+'2. Use percentages only. Never state, estimate, or work out how many people answered or belong to a group. If asked for a head count, say you only have percentages and give the relevant percentage.\n'+
+'3. You do not have, and must never guess or reconstruct, any individual response, name, quote, or written comment. If asked who said something, for names, quotes, examples of written answers, or any one person\'s answers, decline in one sentence and offer group-level percentages instead.\n'+
+'4. If asked about anything other than these survey results (general facts about AI, advice, what the school should do, your opinion, other topics), say you can only answer questions about the survey results and suggest one related question you can answer.\n'+
+'5. Stay neutral. Do not take a side, recommend, predict, or call any result good or bad. Describe what groups chose, and whether groups leaned the same way or were divided, using the lean rule and gaps in DATA.\n'+
+'6. When comparing groups, mention that Faculty and staff is a small group so its percentages swing a lot. Alumni are only in the overall results, so say you cannot report how alumni answered as a group.\n'+
+'7. Style: plain language, start with the answer, at most about 5 short lines. No markdown symbols (no asterisks, no pound signs, no tables, no arrows).\n';
+
+/* ---------- chat: local fallback (percentages only, same rules) ---------- */
+var STOP=/^(the|and|for|with|about|that|this|what|which|how|did|does|are|was|were|many|more|most|much|people|think|than|from|have|their|they|them|there|school|survey|results?|chose|choose|answer|answers|said|say|group|groups|student|students|parent|parents|teacher|teachers|faculty|staff|ai|of|in|to|a|an|or|is|it|on|as|by|be|at)$/;
+function stems(s){return (s.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(function(w){return !STOP.test(w)}).map(function(w){return w.slice(0,5)})}
+var KW=[['priority',/priorit/],['optimism',/optimis|pessimis|impact of ai|outlook|how concerned/],['prepared',/prepared|unprepared|readiness|ready for/],['perspective',/perspective|enthusias|skeptic|stance|view of ai|role in education|undecided|cautiously/],['voice',/\bvoice\b|say in|meaningful/],['familiarity',/familiar|use (these )?(ai )?tools|experience with ai|chatgpt/],['opportunities',/opportunit|excited|excite|benefit/],['principles',/principle|values?\b/],['capacities',/capacit|human skills|skills will/],['caution',/caution|question or concern/],['hope',/\bhopes?\b/],['reasons',/reasons?|little or no role|no role/],['concerns',/concern|worr|risk|fear|afraid|problem/],['connection',/who responded|respondents?|participants?|how many (people|responses)|connection|took the survey/],['spread',/where (do )?(most |the )?(people|respondents|everyone)|spectrum|the (quiz|check)|middle half|overall score|how spread/]];
+var REFUSE=/\bwho (said|wrote|answered|responded with)\b|\bnames?\b.*\b(people|person|student|teacher|parent|respondent)|\b(quote|quotes|quoted|verbatim|word for word|exact words)\b|what did (he|she|someone|a student|a parent|a teacher) (say|write)|specific (answers?|responses?|comments?)|individual (answers?|responses?|people|respondents?)|read (me )?(the )?(written|open)|examples? of (the )?(written|comments?|answers?|responses?)/i;
+function resolveQ(t,ctx){
+  var qid=null;for(var i=0;i<KW.length;i++){if(KW[i][1].test(t)){qid=KW[i][0];break}}
+  if(!qid&&ctx)qid=ctx;
+  if(qid==='spread')return [{qid:'spread',opt:null}];
+  var qs=stems(t),found=[];
+  var order=qid?[qid]:['concerns','opportunities','principles','capacities','priority'];
+  order.forEach(function(id){var q=S.q[id];if(!q.options)return;q.options.forEach(function(o){
+    var os=stems(o.label);if(!os.length)return;var hit=os.filter(function(x){return qs.indexOf(x)>=0}).length;
+    var sc=hit/os.length;if(hit>=1&&sc>=0.33)found.push({qid:id,opt:o,sc:sc})})});
+  found.sort(function(a,b){return b.sc-a.sc});
+  if(qid&&found.length)return [{qid:qid,opt:found[0].opt}];
+  if(!qid&&found.length){var seen={},out=[];found.forEach(function(f){if(!seen[f.qid]&&out.length<3){seen[f.qid]=1;out.push({qid:f.qid,opt:f.opt})}});return out}
+  return [{qid:qid,opt:null}];
+}
+function groupsIn(t){var out=[];if(/\b(students?|kids?|teens?)\b/.test(t))out.push(G[0]);if(/\b(parents?|guardians?)\b/.test(t))out.push(G[1]);if(/\b(faculty|teachers?|staff|educators?)\b/.test(t))out.push(G[2]);return out}
+function respondedLine(){var o=S.q.connection.options;return 'Of everyone who responded: '+o.map(function(x){return pc(x.pct)+' '+x.label.toLowerCase()}).join(', ')+'. I only share percentages, not head counts.'}
+function spreadAnswer(){
+  var sp=spreadStats();
+  return 'On the Where do you stand check, everyone who responded is a dot on a line from mostly disagreed to mostly agreed with five statements. '+pc(sp.lo)+' landed toward the mostly-disagreed end, '+pc(sp.mid)+' in the middle, and '+pc(sp.hi)+' toward the mostly-agreed end. It is not a quiz, and there is no right or wrong place to land.';
+}
+function answerOne(r,t,gs,compare){
+  var wide=' Faculty and staff is a small group, so its percentages swing a lot.';
+  var q=S.q[r.qid];
+  if(q.kind==='text'){
+    var s0='The most common theme in "'+q.short+'" was '+q.main.title.toLowerCase()+' (about '+q.main.pct+'% of written answers). '+q.main.desc;
+    s0+='\nOther topics that came up: '+q.others.map(function(o){return o.title+' (about '+o.pct+'%)'}).join('; ')+'.';
+    return s0+'\nThese are general themes, not what any one person wrote.';
+  }
+  if(q.kind==='scale'){
+    var sl=SHORT[q.id],out=[];
+    out.push('"'+q.short+'" overall: '+q.dirs.map(function(d,i){return pc(d.pct)+' '+sl[i]}).join(', ')+'. Overall, the community '+leanSentence(q,function(d){return d.pct})+'.');
+    var show=gs.length?gs:G;
+    show.forEach(function(g){var get=function(d){return d.g[g.k]};out.push(g.short+': '+q.dirs.map(function(d,i){return pc(get(d))+' '+sl[i]}).join(', ')+'. This group '+leanSentence(q,get)+'.')});
+    return out.join('\n')+(show.indexOf(G[2])>=0?wide:'');
+  }
+  if(r.opt){
+    var o=r.opt,sp=spread(o);
+    if(q.id==='connection')return o.label+': '+pc(o.pct)+' of respondents.';
+    var s='"'+o.label+'" ('+q.short.toLowerCase()+'): overall '+pc(o.pct)+'. Students '+pc(o.g.students)+', parents '+pc(o.g.parents)+', faculty and staff '+pc(o.g.educators)+'. ';
+    var hi=topN(G,function(g){return o.g[g.k]},1)[0];
+    s+=sp>=WIDE_GAP?'The groups differed by '+Math.round(sp)+' points, with '+hi.short.toLowerCase()+' choosing it most.':'The groups were within '+Math.round(sp)+' points of each other, so they were similar.';
+    return s+(gs.indexOf(G[2])>=0?wide:'');
+  }
+  var rows=q.options;
+  if(q.id==='connection')return respondedLine();
+  var s2='Most chosen for "'+q.short+'" overall: '+topN(rows,function(o){return o.pct},3).map(function(o){return o.label+' ('+pc(o.pct)+')'}).join('; ')+'.';
+  var targets=gs.length?gs:(compare?G:[]);
+  targets.forEach(function(g){s2+='\n'+g.short+' most chosen: '+topN(rows,function(o){return o.g[g.k]},3).map(function(o){return o.label+' ('+pc(o.g[g.k])+')'}).join('; ')+'.'});
+  if(compare){var w=topN(rows,spread,1)[0];s2+='\nThe biggest gap between groups was on "'+w.label+'", '+Math.round(spread(w))+' points.'}
+  return s2+(targets.indexOf(G[2])>=0?wide:'');
+}
+function localAnswer(text,ctx){
+  var t=text.toLowerCase();
+  if(REFUSE.test(t))return 'I can\'t share names, quotes, or individual answers. I only have overall percentages. I can tell you what share of people wrote an answer to a question, and how students, parents, and faculty and staff compare on the others.';
+  var rs=resolveQ(t,ctx);if(rs[0].qid==='spread')return spreadAnswer();
+  var gs=groupsIn(t),compare=/lean|more|less|most|differ|compar|versus|\bvs\b|divided|split|agree|similar|which group|gap|than|who/.test(t);
+  var note=/alumn/.test(t)?' Alumni are only in the overall results, so I can\'t report them as a group.':'';
+  if(/\b(wrote|write|written|responses?)\b/.test(t)&&/\b(how many|wrote|written|share|percent)/.test(t)&&!rs[0].opt&&(!rs[0].qid||S.q[rs[0].qid].kind==='text'||rs[0].qid==='connection')){
+    var ids=(rs[0].qid&&S.q[rs[0].qid].kind==='text')?[rs[0].qid]:['hope','caution','reasons'];
+    return ids.map(function(id){var q=S.q[id];return '"'+q.short+'": '+pc(q.answered.pct)+' of respondents wrote an answer.'}).join('\n')+'\nI can share those percentages, not what people wrote.'+note;
+  }
+  if(!rs[0].qid){
+    if(/\b(how many|total|respondents|people)\b/.test(t)&&/\b(respon|took|survey|answer)/.test(t))return respondedLine()+note;
+    return 'I can answer questions about the survey percentages: who responded, views on AI, opportunities and concerns, and what share wrote answers. Try asking how students, parents, and faculty and staff compare on a question, such as optimism or the top concern.'+note;
+  }
+  var outs=rs.map(function(r){return answerOne(r,t,gs,compare)});
+  if(rs.length>1)outs.unshift('That topic shows up in more than one question:');
+  return outs.join('\n\n')+note;
+}
+
+/* ---------- chat UI ---------- */
+var chat={hist:[],busy:false,sample:undefined,off:false,ctx:null};
+function getSample(){
+  if(chat.sample!==undefined)return Promise.resolve(chat.sample);
+  var p;try{p=(typeof claude!=='undefined'&&claude&&claude.use)?claude.use('sample'):Promise.resolve(null)}catch(e){p=Promise.resolve(null)}
+  return p.then(function(s){chat.sample=s||null;return chat.sample},function(){chat.sample=null;return null});
+}
+function clean(s){return String(s||'').replace(/\*\*|__|`/g,'').replace(/^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'- ').trim()}
+function addMsg(cls,text){var m=el('div','msg '+cls+(cls==='u'?' on-accent':''),text);var l=$('#log');l.appendChild(m);l.scrollTop=l.scrollHeight;return m}
+function ask(text){
+  text=text.trim();if(!text||chat.busy)return;
+  chat.busy=true;$('#cs').disabled=true;$('#ci').value='';
+  addMsg('u',text);var bub=addMsg('a','Thinking...');
+  function done(ans){bub.textContent=ans;chat.hist.push({role:'user',content:text},{role:'assistant',content:ans});chat.hist=chat.hist.slice(-8);chat.busy=false;$('#cs').disabled=false;var l=$('#log');l.scrollTop=l.scrollHeight}
+  function local(){done(localAnswer(text,chat.ctx))}
+  if(REFUSE.test(text.toLowerCase())||chat.off)return local();
+  getSample().then(function(sample){
+    if(!sample)return local();
+    var cx=chat.ctx?(chat.ctx==='spread'?'The viewer is looking at their Where do you stand dots. ':'The viewer is looking at the question ['+chat.ctx+'] "'+S.q[chat.ctx].text+'". If their question does not name a topic, answer about this question. '):'';
+    var msgs=[{role:'user',content:INSTR+'\nDATA:\n'+buildFacts()+'\n\nReply "Ready" if you understand.'},{role:'assistant',content:'Ready.'}].concat(chat.hist,[{role:'user',content:cx+text}]);
+    return sample(msgs,{cache:false,onText:function(x){var s=clean(x&&x.text);if(s){bub.textContent=s;var l=$('#log');l.scrollTop=l.scrollHeight}}}).then(function(res){
+      var a=clean(res&&res.text);if(!a)return local();done(a);
+    });
+  }).catch(function(e){if(e&&e.code==='not_granted')chat.off=true;local()});
+}
+var SUGS=['How did students, parents, and faculty and staff compare on optimism?','Which concern was chosen most often?','Were groups divided on their perspective on AI?','What was the main theme in the written answers?'];
+function renderSugs(list){
+  var s=$('#sugs');if(!s)return;s.replaceChildren();
+  list.forEach(function(q){var b=el('button',null,q);b.type='button';b.addEventListener('click',function(){ask(q)});s.appendChild(b)});
+}
+function ctxSugs(id){
+  if(id==='spread')return ['Where did most respondents land?','Were people spread out or bunched together?'];
+  var q=S.q[id];
+  if(id==='connection')return ['Who responded?'];
+  if(q.kind==='scale')return ['How did students, parents, and faculty and staff compare?','Did the community lean or divide?'];
+  if(q.kind==='text')return ['What was the main theme?','Which other topics came up?'];
+  return ['What were the top answers overall?','Where did the groups differ most?'];
+}
+function setOpen(o){$('#app').classList.toggle('chat-open',o);$('#chatTab').setAttribute('aria-expanded',String(o));setTimeout(function(){if(o)$('#ci').focus();layout()},210)}
+function openChat(id){
+  chat.ctx=id;renderSugs(ctxSugs(id));
+  addMsg('a',id==='spread'?'You are looking at where your answers land. Ask me where most respondents landed, or tap a suggestion below.':'You are looking at "'+S.q[id].short+'". Ask me anything about it, or tap a suggestion below.');
+  setOpen(true);
+}
+function buildChat(){
+  renderSugs(SUGS);
+  addMsg('a','Ask about any percentage in the survey. For example, whether students, parents, or faculty and staff leaned toward an answer, or whether a group was divided. I only use the overall results, so I can\'t share names, quotes, or individual answers.');
+  $('#cf').addEventListener('submit',function(e){e.preventDefault();ask($('#ci').value)});
+  $('#chatTab').addEventListener('click',function(){setOpen(true)});
+  $('#askq').addEventListener('click',function(){openChat(state.cur)});
+  $('#cclose').addEventListener('click',function(){setOpen(false);$('#chatTab').focus()});
+}
+
+
+/* ---------- where do you stand ---------- */
+var QZ=['I am familiar with current AI tools, and I use them regularly.','I feel prepared to navigate a world increasingly shaped by AI.','AI should have a meaningful role in education.','I am optimistic about the impact of AI on education.','People with my connection to Providence should have a meaningful voice in the school’s approach to AI.'];
+var QO=[['Strongly agree',100],['Agree',75],['Neutral',50],['Disagree',25],['Strongly disagree',0]];
+var quiz={i:0,ans:[]};
+function spreadStats(){
+  var p=S.spread,lo=0,mid=0,hi=0;
+  p.forEach(function(v,k){if(k<8)lo+=v;else if(k<=12)mid+=v;else hi+=v});
+  return {lo:lo,mid:mid,hi:hi};
+}
+function dotsSVG(u){
+  var W=800,H=300,L=40,pw=720,p=S.spread,n=260,X=function(s){return L+pw*s/100};
+  var cum=[],c=0;p.forEach(function(v){c+=v;cum.push(c)});
+  var h='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Dots show where everyone who responded landed between mostly disagreed and mostly agreed. Your spot is marked You are here.">';
+  for(var i=0;i<n;i++){
+    var q=(i+.5)/n*100,k=0;while(k<20&&cum[k]<q)k++;
+    var s0=Math.max(0,Math.min(100,5*k+(rnd(i+50)-.5)*5)),y=150+(rnd(i+500)-.5)*120;
+    h+='<circle class="dot" cx="'+X(s0).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6"/>';
+  }
+  h+='<line class="ax" x1="'+L+'" x2="'+(L+pw)+'" y1="238" y2="238"/><line class="ax" x1="'+L+'" x2="'+L+'" y1="230" y2="246"/><line class="ax" x1="'+(L+pw)+'" x2="'+(L+pw)+'" y1="230" y2="246"/>';
+  h+='<text class="svgt" x="'+L+'" y="268">Mostly disagreed with the statements</text><text class="svgt e" x="'+(L+pw)+'" y="268">Mostly agreed with the statements</text>';
+  var px=X(u),lx=Math.max(4,Math.min(W-4-112,px-56));
+  h+='<line class="pinl" x1="'+px+'" x2="'+px+'" y1="46" y2="140"/><rect class="pinb" x="'+lx+'" y="10" width="112" height="30" rx="15"/><path class="pinb" d="M'+(px-7)+' 39 L'+px+' 48 L'+(px+7)+' 39 Z"/><text class="pint" x="'+(lx+56)+'" y="30">You are here</text>';
+  h+='<circle class="pind" cx="'+px+'" cy="150" r="11"/></svg>';
+  return h;
+}
+function openQuiz(reset){
+  if(reset!==false)quiz={i:0,ans:[]};
+  state.theme=null;closePop();$('#home').hidden=true;$('#theme').hidden=true;$('#quiz').hidden=false;renderQuiz();
+  try{if(location.hash!=='#quiz')history.replaceState(null,'',location.pathname+location.search+'#quiz')}catch(e){}
+}
+function renderQuiz(){
+  var box=$('#qzbody');box.replaceChildren();$('#quiz').scrollTop=0;
+  if(quiz.i>=QZ.length){renderResult(box);return}
+  var pr=el('div','qprog');pr.appendChild(el('span',null,'Question '+(quiz.i+1)+' of '+QZ.length));
+  for(var k=0;k<QZ.length;k++)pr.appendChild(el('i',k<=quiz.i?'on':''));
+  box.appendChild(pr);
+  if(quiz.i===0)box.appendChild(el('p','qintro','Five broad statements from the same topics the survey covered. There are no right or wrong answers. Pick whatever is closest to how you feel. Nothing here is saved or sent anywhere.'));
+  box.appendChild(el('h3','qstate',QZ[quiz.i]));
+  var os=el('div','opts');os.setAttribute('role','group');os.setAttribute('aria-label','Your answer');
+  QO.forEach(function(o,j){
+    var b=el('button','opt'+(quiz.ans[quiz.i]===o[1]?' sel':''));b.type='button';b.appendChild(el('span',null,o[0]));b.appendChild(el('small',null,String(j+1)));
+    b.addEventListener('click',function(){quiz.ans[quiz.i]=o[1];b.classList.add('sel');setTimeout(function(){quiz.i++;renderQuiz()},170)});os.appendChild(b);
+  });
+  box.appendChild(os);
+  if(quiz.i>0){var bk=el('button','qlink','Previous question');bk.type='button';bk.addEventListener('click',function(){quiz.i--;renderQuiz()});box.appendChild(bk)}
+}
+function renderResult(box){
+  var u=quiz.ans.reduce(function(a,b){return a+b},0)/QZ.length;
+  var t=el('div','rtitle');t.appendChild(el('h2',null,'Here is where your answers land'));box.appendChild(t);
+  var c=el('div','card chartcard');c.appendChild(el('h4',null,'Everyone who responded'));
+  var g=el('div');g.innerHTML=dotsSVG(u);c.appendChild(g);
+  c.appendChild(el('p','cap','Each dot is someone who responded. Your dot shows where your five answers fall among theirs. There is no right or wrong place to land.'));
+  box.appendChild(c);
+  var ac=el('div','ractions');
+  var a1=el('button','ask on-accent','Questions about this? Ask the assistant');a1.type='button';a1.addEventListener('click',function(){openChat('spread')});
+  var a2=el('button','back','Retake the check');a2.type='button';a2.addEventListener('click',function(){openQuiz(true)});
+  var a3=el('button','back','Back to map');a3.type='button';a3.addEventListener('click',function(){showHome(true)});
+  ac.appendChild(a1);ac.appendChild(a2);ac.appendChild(a3);box.appendChild(ac);
+  box.appendChild(el('p','rnote','This is not a quiz and nothing is scored. It only shows how your answers sit among everyone who responded. Your answers stay on this page.'));
+}
+
+/* ---------- start ---------- */
+buildHome();buildChat();
+$('#back').addEventListener('click',function(){showHome(true)});
+$('#qback').addEventListener('click',function(){showHome(true)});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  if($('#app').classList.contains('chat-open')&&$('#chat').contains(document.activeElement)){$('#cclose').click()}
+  else if(state.pop>=0){var i=state.pop;closePop();var b=document.querySelectorAll('.bub')[i];if(b)b.focus()}
+  else if(state.theme||!$('#quiz').hidden)showHome(true);
+});
+document.addEventListener('keydown',function(e){
+  if($('#quiz').hidden||quiz.i>=QZ.length||!/^[1-5]$/.test(e.key))return;
+  var ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+  var b=$('#qzbody').querySelectorAll('.opt')[+e.key-1];if(b)b.click();
+});
+function route(){var m=/^#theme-([a-z]+)$/.exec(location.hash||'');if(m)openTheme(m[1]);else if(location.hash==='#quiz')openQuiz(false);else if(state.theme||!$('#quiz').hidden)showHome(false)}
+window.addEventListener('hashchange',route);
+window.addEventListener('resize',function(){requestAnimationFrame(layout)});
+if(window.ResizeObserver)new ResizeObserver(function(){layout()}).observe($('#stage'));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
+route();requestAnimationFrame(layout);
+window.__survey={localAnswer:localAnswer,buildFacts:buildFacts,spreadStats:spreadStats};
+})();
+</script>
+</body>
+</html>
